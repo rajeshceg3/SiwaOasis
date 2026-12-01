@@ -21,7 +21,7 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let reduce
 
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){$('#fallback').style.display='grid';throw e;}
-let lightRender=false;let renderScale=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1:1.35);renderer.setPixelRatio(renderScale);
+let lightRender=false;let renderScale=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:1.35);renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
@@ -51,7 +51,7 @@ W.sun.position.copy(SUN_DIR).multiplyScalar(900);W.sun.lookAt(0,0,0);
 W.halo.position.copy(SUN_DIR).multiplyScalar(880);W.halo.lookAt(0,0,0);
 
 /* Filmic chain: render -> soft bloom on the low sun -> output. */
-const composer=new EffectComposer(renderer);
+const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio(),{type:T.HalfFloatType,samples:4}));
 composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.3,.45,1.5);
 bloom.enabled=!matchMedia('(pointer:coarse)').matches;composer.addPass(bloom);
@@ -113,10 +113,10 @@ let mixer=null;const travelerModel=null;
 const PRINTS=900;
 const printCanvas=document.createElement('canvas');printCanvas.width=64;printCanvas.height=128;const pc=printCanvas.getContext('2d');pc.fillStyle='black';pc.fillRect(0,0,64,128);pc.fillStyle='white';pc.beginPath();pc.ellipse(32,38,19,27,0,0,Math.PI*2);pc.fill();pc.beginPath();pc.ellipse(32,88,15,20,0,0,Math.PI*2);pc.fill();const pi=pc.getImageData(0,0,64,128);for(let i=0;i<pi.data.length;i+=4){const a=.45+Math.random()*.55;pi.data[i]*=a;pi.data[i+1]*=a;pi.data[i+2]*=a;}pc.putImageData(pi,0,0);const printTex=new T.CanvasTexture(printCanvas);
 
-const printGeo=new T.CircleGeometry(.09,10);printGeo.rotateX(-Math.PI/2);printGeo.scale(1,1,1.55);
-const printMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:1,alphaMap:printTex,transparent:true,opacity:.30,depthWrite:false});
+const printGeo=new T.CircleGeometry(.115,10);printGeo.rotateX(-Math.PI/2);printGeo.scale(1,1,1.55);
+const printMat=new T.MeshStandardMaterial({color:'#ffffff',roughness:1,alphaMap:printTex,transparent:true,opacity:.72,depthWrite:false});
 const prints=new T.InstancedMesh(printGeo,printMat,PRINTS);prints.count=0;prints.frustumCulled=false;scene.add(prints);
-const printAge=new Float32Array(PRINTS),printCol=new T.Color(),sandCol=new T.Color('#e2a869'),freshCol=new T.Color('#695b44'),ghostCol=new T.Color('#a18b65');
+const printAge=new Float32Array(PRINTS),printCol=new T.Color(),sandCol=new T.Color('#e2a869'),freshCol=new T.Color('#45351f'),ghostCol=new T.Color('#a18b65');
 let printHead=0;
 const _pm=new T.Matrix4(),_pq=new T.Quaternion(),_pe=new T.Euler(),_ps=new T.Vector3(1,1,1),_pp=new T.Vector3();
 const _up=new T.Vector3(0,1,0),_qn=new T.Vector3(),_qt=new T.Quaternion();
@@ -189,7 +189,7 @@ async function startAudio(){if(audioOn||MUTED)return;audioOn=true;try{await soun
 
 /* ---------- Input: touch joystick + look drag, keys + mouse ---------- */
 const keys={};
-addEventListener('keydown',e=>{if(e.target.closest('input,textarea,summary')||!$('#menu').hidden||!$('#done').hidden)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].includes(e.code)){e.preventDefault();keys[e.code]=true;}});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.target.closest('input,textarea,summary')||!$('#menu').hidden||!$('#done').hidden)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].includes(e.code)){e.preventDefault();keys[e.code]=true;}});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const joyEl=$('#joy'),nub=$('#nub');
 let joyId=null,joyOx=0,joyOy=0,joyX=0,joyY=0,lookId=null,lookLx=0,lookLy=0;
@@ -244,23 +244,23 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 function finish(){
   if(doneShown)return;doneShown=true;
   completionSeen=true;saveWalk();const secs=Math.round(playSeconds),mm=Math.floor(secs/60),ss=String(secs%60).padStart(2,'0');
-  $('#doneStats').textContent=`${found.size} of ${SITES.length} found, ${Math.round(dist)} metres walked, ${mm}:${ss} in the evening light.`;
+  $('#doneStats').textContent=`Six places, ${Math.round(dist)} metres of sand, ${mm}:${ss} of evening light.`;
   $('#done').hidden=false;updateCoach();card.classList.remove('show');$('#againBtn').focus();
 }
 function clearInput(){Object.keys(keys).forEach(k=>delete keys[k]);joyId=lookId=null;joyX=joyY=0;joyEl.style.display='none';vel.set(0,0,0);}
 function syncJourney(){$('#journeyBtn').setAttribute('aria-label',`Your journey, ${found.size} of 6 places found`);dots.forEach((d,i)=>d.classList.toggle('on',found.has(SITES[i].id)));}
-function updateCoach(){if(!begun)return;const hint=$('#hint');hint.hidden=masteredMove&&masteredLook||paused||doneShown||!!bearingSite;hint.textContent=!masteredMove?(touchMode?'Left thumb: slide to walk':'WASD or arrows: walk'):!masteredLook?(touchMode?'Right side: drag to look':'Drag the scene to look around'):'';}
-const observations=['Look up through the palms. Stay a moment for the birds.','Still water rests inside a circle of old stone.','Pale water meets the sand. Follow the shoreline.','Find a new angle between the old columns.','Turn back from a dune crest and look for the oasis.','The courtyard is open. Step inside the earthen walls.'];
-function journal(){const j=$('#journal');j.replaceChildren();SITES.forEach((site,i)=>{const row=document.createElement('details');row.className='place';const title=document.createElement('summary');title.textContent=(found.has(site.id)?'✓ ':'○ ')+site.name;const detail=document.createElement('p');detail.textContent=found.has(site.id)?observations[i]:'Still waiting to be found.';const btn=document.createElement('button');btn.textContent=found.has(site.id)?'Show the way back':'Show me the way';btn.onclick=()=>{bearingSite=site;closeMenu();showCard(`Following: ${site.name}`);};row.append(title,detail,btn);j.append(row);});const cancel=document.createElement('button');cancel.textContent=bearingSite?'Hide direction guide':'Back to the walk';cancel.onclick=()=>{bearingSite=null;$('#bearing').hidden=true;closeMenu();};j.append(cancel);$('#journal').hidden=false;$('#menuMain').hidden=true;$('#menuTitle').textContent='Your six quiet places';}
+function updateCoach(){if(!begun)return;const hint=$('#hint');hint.hidden=masteredMove&&masteredLook||paused||doneShown||!!bearingSite;hint.textContent=!masteredMove?(touchMode?'Left thumb: walk':'WASD or arrows: walk'):!masteredLook?(touchMode?'Right side: look':'Drag to look'):'';}
+const observations=['Dates hang in heavy clusters overhead and the light comes down in coins. Somewhere above you a dove keeps shifting its feet.','A ring of old stone, and water so still the palms stand upside down in it.','The salt lake goes pale at the edges, where the shore has dried to a crust that crunches. The wind smells of it.','Sun-baked columns, and the noise of the grove gone strangely far away.','From the crest the oasis is a green thumbprint, small, and a long way behind you.','The walls are the colour of the ground they came from, and soft where the rain has found them.'];
+function journal(){const j=$('#journal');j.replaceChildren();SITES.forEach((site,i)=>{const row=document.createElement('details');row.className='place';const title=document.createElement('summary');title.textContent=(found.has(site.id)?'✓ ':'○ ')+site.name;const detail=document.createElement('p');detail.textContent=found.has(site.id)?observations[i]:'Not yet.';const btn=document.createElement('button');btn.textContent=found.has(site.id)?'Show the way back':'Show me the way';btn.onclick=()=>{bearingSite=site;closeMenu();showCard(`Toward ${site.name}`);};row.append(title,detail);j.append(row);});const cancel=document.createElement('button');cancel.textContent=bearingSite?'Hide direction guide':'Back to the walk';cancel.onclick=()=>{bearingSite=null;$('#bearing').hidden=true;closeMenu();};j.append(cancel);$('#journal').hidden=false;$('#menuMain').hidden=true;$('#menuTitle').textContent='Six places';}
 let menuReturn=pauseBtn,storageAvailable=true;
 function openMenu(showJournal=false){if(!begun||doneShown)return;menuReturn=document.activeElement;paused=true;clearInput();saveWalk();$('#menu').hidden=false;$('#menuMain').hidden=false;$('#journal').hidden=true;$('#confirmReset').hidden=true;$('#menuTitle').textContent='A moment in Siwa';$('#menuStatus').textContent=storageAvailable?`${found.size} of 6 places found · ${Math.round(dist)} metres walked`:'Saving is unavailable. Keep this tab open to keep your walk.';pauseBtn.setAttribute('aria-pressed','true');if(showJournal)journal();updateCoach();$('#resumeBtn').focus();}
 function closeMenu(){paused=false;$('#menu').hidden=true;pauseBtn.setAttribute('aria-pressed','false');clearInput();updateCoach();(menuReturn?.isConnected&&menuReturn!==document.body&&menuReturn.getClientRects().length?menuReturn:pauseBtn).focus();last=performance.now();}
 function resetWalk(){found.clear();completionSeen=false;playSeconds=dist=0;prints.count=printHead=0;bearingSite=null;$('#bearing').hidden=true;pos.set(0,meshHeight(0,76),76);player.position.copy(pos);camYaw=camYawSm=heading=Math.PI;camPitch=.12;camSnap=true;doneShown=false;$('#done').hidden=true;syncJourney();clearInput();saveWalk();closeMenu();showCard('A fresh walk. Six quiet places await.');}
 $('#resumeBtn').onclick=closeMenu;$('#journalBtn').onclick=journal;$('#journeyBtn').onclick=()=>openMenu(true);$('#newBtn').onclick=()=>{$('#menuMain').hidden=true;$('#confirmReset').hidden=false;$('#cancelResetBtn').focus();};$('#cancelResetBtn').onclick=()=>{$('#confirmReset').hidden=true;$('#menuMain').hidden=false;$('#newBtn').focus();};$('#confirmBtn').onclick=resetWalk;$('#pathBtn').onclick=()=>{pos.set(0,meshHeight(0,76),76);camYaw=camYawSm=Math.PI;camSnap=true;closeMenu();saveWalk();showCard('Back on the open path. Discoveries kept.');};
-$('#wanderBtn').onclick=()=>{doneShown=false;$('#done').hidden=true;clearInput();pauseBtn.focus();updateCoach();showCard('Stay a little longer. Your journey is saved.');};$('#againBtn').onclick=resetWalk;
+$('#wanderBtn').onclick=()=>{doneShown=false;$('#done').hidden=true;clearInput();pauseBtn.focus();updateCoach();showCard('Stay a while. The light is going slowly.');};$('#againBtn').onclick=resetWalk;
 $('#motionToggle').onchange=e=>{reduced=e.target.checked||motionPreference.matches;clearInput();saveWalk();};
-const help=touchMode?'Left thumb: slide to walk. Right side: drag to look. Pause holds your place.':'WASD or arrows: walk. Drag the scene or Q/E: look. Esc or P: pause. M: sound. J: journey.';$('#startHelp').textContent=help;$('#controlsHelp').textContent=help;
-document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea')&&e.key!=='Escape')return;const dialog=!$('#menu').hidden?$('#menu'):!$('#done').hidden?$('#done'):!startEl.hidden?startEl:null;if(dialog&&e.key==='Tab'){const list=[...dialog.querySelectorAll('button,summary,input')].filter(el=>!el.disabled&&el.getClientRects().length);const i=list.indexOf(document.activeElement);e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length]?.focus();return;}if(e.key==='Escape'){e.preventDefault();if(!$('#menu').hidden)closeMenu();else if(begun&&!doneShown)openMenu();return;}if(!begun||doneShown||!$('#menu').hidden||e.repeat)return;if(e.code==='KeyP'){e.preventDefault();openMenu();}if(e.code==='KeyJ'){e.preventDefault();openMenu(true);}if(e.code==='KeyM'){e.preventDefault();$('#soundBtn').click();}});
+const help=touchMode?'Left thumb walks. Right side looks.':'WASD or arrows walk. Drag or Q/E looks. P pauses.';$('#startHelp').textContent=help;$('#controlsHelp').textContent=help;
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.target.closest('input,textarea')&&e.key!=='Escape')return;const dialog=!$('#menu').hidden?$('#menu'):!$('#done').hidden?$('#done'):!startEl.hidden?startEl:null;if(dialog&&e.key==='Tab'){const list=[...dialog.querySelectorAll('button,summary,input')].filter(el=>!el.disabled&&el.getClientRects().length);const i=list.indexOf(document.activeElement);e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length]?.focus();return;}if(e.key==='Escape'){e.preventDefault();if(!$('#menu').hidden)closeMenu();else if(begun&&!doneShown)openMenu();return;}if(!begun||doneShown||!$('#menu').hidden||e.repeat)return;if(e.code==='KeyP'){e.preventDefault();openMenu();}if(e.code==='KeyJ'){e.preventDefault();openMenu(true);}if(e.code==='KeyM'){e.preventDefault();$('#soundBtn').click();}});
 document.addEventListener('focusin',e=>{const d=!$('#menu').hidden?$('#menu'):!$('#done').hidden?$('#done'):!startEl.hidden?startEl:null;if(d&&!d.contains(e.target))d.querySelector('button:not(:disabled)')?.focus();});
 function saveWalk(){if(!begun)return;try{localStorage.setItem('siwa-walk-v1',JSON.stringify({v:1,x:pos.x,z:pos.z,yaw:camYaw,found:[...found],dist,seconds:playSeconds,completionSeen,motion:$('#motionToggle').checked,masteredMove,masteredLook}));}catch{storageAvailable=false;}}
 try{const data=JSON.parse(localStorage.getItem('siwa-walk-v1'));if(data?.v===1&&Number.isFinite(data.x)&&Number.isFinite(data.z)&&Math.hypot(data.x,data.z)<170&&Array.isArray(data.found))saved=data;}catch{}
