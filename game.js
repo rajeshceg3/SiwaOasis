@@ -21,7 +21,7 @@ const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let reduce
 
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){$('#fallback').style.display='grid';throw e;}
-let lightRender=false;let renderScale=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1:1.35);renderer.setPixelRatio(renderScale);
+let lightRender=false;let renderScale=Math.min(devicePixelRatio,matchMedia('(pointer:coarse)').matches?1.5:1.35);renderer.setPixelRatio(renderScale);
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=T.SRGBColorSpace;
 renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
@@ -51,7 +51,7 @@ W.sun.position.copy(SUN_DIR).multiplyScalar(900);W.sun.lookAt(0,0,0);
 W.halo.position.copy(SUN_DIR).multiplyScalar(880);W.halo.lookAt(0,0,0);
 
 /* Filmic chain: render -> soft bloom on the low sun -> output. */
-const composer=new EffectComposer(renderer);
+const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(innerWidth*renderer.getPixelRatio(),innerHeight*renderer.getPixelRatio(),{type:T.HalfFloatType,samples:4}));
 composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.3,.45,1.5);
 bloom.enabled=!matchMedia('(pointer:coarse)').matches;composer.addPass(bloom);
@@ -189,7 +189,7 @@ async function startAudio(){if(audioOn||MUTED)return;audioOn=true;try{await soun
 
 /* ---------- Input: touch joystick + look drag, keys + mouse ---------- */
 const keys={};
-addEventListener('keydown',e=>{if(e.target.closest('input,textarea,summary')||!$('#menu').hidden||!$('#done').hidden)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].includes(e.code)){e.preventDefault();keys[e.code]=true;}});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.target.closest('input,textarea,summary')||!$('#menu').hidden||!$('#done').hidden)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].includes(e.code)){e.preventDefault();keys[e.code]=true;}});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 const joyEl=$('#joy'),nub=$('#nub');
 let joyId=null,joyOx=0,joyOy=0,joyX=0,joyY=0,lookId=null,lookLx=0,lookLy=0;
@@ -260,7 +260,7 @@ $('#resumeBtn').onclick=closeMenu;$('#journalBtn').onclick=journal;$('#journeyBt
 $('#wanderBtn').onclick=()=>{doneShown=false;$('#done').hidden=true;clearInput();pauseBtn.focus();updateCoach();showCard('Stay a little longer. Your journey is saved.');};$('#againBtn').onclick=resetWalk;
 $('#motionToggle').onchange=e=>{reduced=e.target.checked||motionPreference.matches;clearInput();saveWalk();};
 const help=touchMode?'Left thumb: slide to walk. Right side: drag to look. Pause holds your place.':'WASD or arrows: walk. Drag the scene or Q/E: look. Esc or P: pause. M: sound. J: journey.';$('#startHelp').textContent=help;$('#controlsHelp').textContent=help;
-document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea')&&e.key!=='Escape')return;const dialog=!$('#menu').hidden?$('#menu'):!$('#done').hidden?$('#done'):!startEl.hidden?startEl:null;if(dialog&&e.key==='Tab'){const list=[...dialog.querySelectorAll('button,summary,input')].filter(el=>!el.disabled&&el.getClientRects().length);const i=list.indexOf(document.activeElement);e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length]?.focus();return;}if(e.key==='Escape'){e.preventDefault();if(!$('#menu').hidden)closeMenu();else if(begun&&!doneShown)openMenu();return;}if(!begun||doneShown||!$('#menu').hidden||e.repeat)return;if(e.code==='KeyP'){e.preventDefault();openMenu();}if(e.code==='KeyJ'){e.preventDefault();openMenu(true);}if(e.code==='KeyM'){e.preventDefault();$('#soundBtn').click();}});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.target.closest('input,textarea')&&e.key!=='Escape')return;const dialog=!$('#menu').hidden?$('#menu'):!$('#done').hidden?$('#done'):!startEl.hidden?startEl:null;if(dialog&&e.key==='Tab'){const list=[...dialog.querySelectorAll('button,summary,input')].filter(el=>!el.disabled&&el.getClientRects().length);const i=list.indexOf(document.activeElement);e.preventDefault();list[(i+(e.shiftKey?-1:1)+list.length)%list.length]?.focus();return;}if(e.key==='Escape'){e.preventDefault();if(!$('#menu').hidden)closeMenu();else if(begun&&!doneShown)openMenu();return;}if(!begun||doneShown||!$('#menu').hidden||e.repeat)return;if(e.code==='KeyP'){e.preventDefault();openMenu();}if(e.code==='KeyJ'){e.preventDefault();openMenu(true);}if(e.code==='KeyM'){e.preventDefault();$('#soundBtn').click();}});
 document.addEventListener('focusin',e=>{const d=!$('#menu').hidden?$('#menu'):!$('#done').hidden?$('#done'):!startEl.hidden?startEl:null;if(d&&!d.contains(e.target))d.querySelector('button:not(:disabled)')?.focus();});
 function saveWalk(){if(!begun)return;try{localStorage.setItem('siwa-walk-v1',JSON.stringify({v:1,x:pos.x,z:pos.z,yaw:camYaw,found:[...found],dist,seconds:playSeconds,completionSeen,motion:$('#motionToggle').checked,masteredMove,masteredLook}));}catch{storageAvailable=false;}}
 try{const data=JSON.parse(localStorage.getItem('siwa-walk-v1'));if(data?.v===1&&Number.isFinite(data.x)&&Number.isFinite(data.z)&&Math.hypot(data.x,data.z)<170&&Array.isArray(data.found))saved=data;}catch{}
