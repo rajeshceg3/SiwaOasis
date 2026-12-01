@@ -111,6 +111,10 @@ for(let i=0;i<sp.count;i++){const px=sp.getX(i),py=sp.getY(i),pz=sp.getZ(i);cons
 shrubGeo.computeVertexNormals();}
 function farFromSites(x,z){return Math.hypot(x-GROVE.x,z-GROVE.z)>46&&Math.hypot((x-LAKE.x)/1.35,z-LAKE.z)>66&&Math.hypot(x-SHALI.x,z-SHALI.z)>30&&Math.hypot(x-ORACLE.x,z-ORACLE.z)>20;}
 for(let i=0;i<110;i++){const a=range(0,6.28),r=range(18,158),x=Math.sin(a)*r,z=Math.cos(a)*r;if(!farFromSites(x,z)||Math.hypot(x,z-76)<14)continue;const s=range(.3,1.4);stamp('rock',rockGeo,i%3?'#8a6a4c':'#6e5238',v(x,terrain(x,z)-s*.35,z),v(s*1.3,s*.7,s),new T.Quaternion().setFromEuler(new T.Euler(range(0,3),range(0,3),range(0,3))));}
+/* dry grass clumps and pebbles across the open sand, so the foreground is never bare */
+{const N=4200,blade=new T.ConeGeometry(.04,.42,3);blade.translate(0,.21,0);const tm=new T.InstancedMesh(blade,new T.MeshLambertMaterial({color:'#ffffff',emissive:0x2a2010,emissiveIntensity:.35}),N),m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),col=new T.Color();let n=0,g=0;
+while(n<N&&g++<30000){const a=range(0,6.28),r=Math.sqrt(rand())*70,cx=Math.sin(a)*r,cz=76+Math.cos(a)*r*.9;if(!farFromSites(cx,cz))continue;const dry=rand()<.6;for(let k=0;k<7&&n<N;k++){const x=cx+range(-.28,.28),z=cz+range(-.28,.28),sc=range(.6,1.5);e.set(range(-.3,.3),range(0,6.28),range(-.3,.3));q.setFromEuler(e);m4.compose(v(x,terrain(x,z),z),q,v(sc,sc*range(.7,1.5),sc));tm.setMatrixAt(n,m4);col.set(dry?(rand()<.5?'#b49a58':'#8f7a44'):'#80864e');tm.setColorAt(n,col);n++;}}
+tm.count=n;scene.add(tm);}
 for(let i=0;i<90;i++){const a=range(0,6.28),r=range(24,158),x=Math.sin(a)*r,z=Math.cos(a)*r;if(!farFromSites(x,z))continue;const s=range(.4,.9);for(let k=0;k<3;k++){stamp('shrub',shrubGeo,k?'#7d6b3f':'#6b5c33',v(x+range(-.4,.4),terrain(x,z)+.16*s,z+range(-.4,.4)),v(s*.45,s*.18,s*.45),new T.Quaternion().setFromEuler(new T.Euler(range(-.15,.15),range(0,6),range(-.15,.15))));}}
 /* Salt crust mounds along the lake shore. */
 const saltGeo=new T.IcosahedronGeometry(.6,1);
