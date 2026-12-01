@@ -21,7 +21,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;-webkit-user-select:none;user-se
 #dots{display:flex;gap:.55rem;}
 #dots i{width:.5rem;height:.5rem;border-radius:50%;background:rgba(253,243,227,.38);box-shadow:0 1px 4px rgba(46,24,8,.3);transition:background .6s ease;}
 #dots i.on{background:#fdf3e3;}
-#card{position:fixed;left:50%;bottom:calc(3.4rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(46,24,8,.62);color:#fdf3e3;border-radius:.9rem;padding:.5rem 1.1rem;font-family:'Instrument Serif',serif;font-style:italic;font-size:1.12rem;opacity:0;transition:opacity .8s ease;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}
+#card{max-width:min(86vw,26rem);text-align:center;position:fixed;left:50%;bottom:calc(3.4rem + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2e1808ee;color:#fdf3e3;border-radius:.9rem;padding:.5rem 1.1rem;font-family:'Instrument Serif',serif;font-style:italic;font-size:1.12rem;opacity:0;transition:opacity .8s ease;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;}
 #card.show{opacity:1;}
 #pauseBtn{position:fixed;top:calc(.8rem + env(safe-area-inset-top));right:.9rem;width:2.5rem;height:2.5rem;border-radius:50%;border:0;background:rgba(46,24,8,.42);color:#fdf3e3;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.55;}
 #pauseBtn:focus-visible{outline:3px solid #fff8ec;outline-offset:2px;opacity:1;}
@@ -42,7 +42,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;-webkit-user-select:none;user-se
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* Readable panels: text never sits directly on the 3D. 14px floor, 44px controls. */
-#hint,#bearing{font-size:14px!important;background:#2b231bf2!important;padding:9px 14px;border-radius:14px;line-height:1.4;text-shadow:none}
+#hint{top:auto!important;bottom:62px;left:50%!important;right:auto!important;transform:translateX(-50%)!important;max-width:85vw!important}#hint,#bearing{font-size:14px!important;background:#2b231bf2!important;padding:9px 14px;border-radius:14px;line-height:1.4;text-shadow:none}
 #card{background:#2e1808f2;font-size:1.15rem}
 #pauseBtn{width:44px;height:44px;opacity:.9}
 #soundBtn{width:44px;height:44px}
@@ -67,7 +67,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;-webkit-user-select:none;user-se
 #motionToggle{width:24px;height:24px;flex:none}label{min-height:44px;width:100%}
 @media (max-height:480px) and (orientation:landscape){#hint,#bearing{left:12px;right:auto;bottom:64px;transform:none}}
 #journeyBtn{width:auto;padding:12px 10px}#dots{gap:.5rem}
-</style></head><body>
+#card.show~#hint{visibility:hidden}@media(orientation:portrait){#card{max-width:88vw!important;width:max-content;bottom:64px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;line-height:1.35}}</style></head><body>
 <canvas id="scene" aria-label="Siwa Oasis walking world"></canvas>
 <div id="fallback"><p>Siwa Oasis needs WebGL, which this browser could not provide.</p></div>
 <button id="journeyBtn" aria-label="Journey, 0 of 6 places found" hidden><div id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></button>
