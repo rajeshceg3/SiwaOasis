@@ -173,13 +173,13 @@ const SITES=[
 ];
 const found=new Set();const dots=[...document.querySelectorAll('#dots i')];
 const card=$('#card');let cardTimer=0;
-function showCard(text){card.textContent=text;card.classList.add('show');clearTimeout(cardTimer);cardTimer=setTimeout(()=>card.classList.remove('show'),3400);}
+function showCard(text){card.textContent=text;card.classList.add('show');clearTimeout(cardTimer);cardTimer=setTimeout(()=>card.classList.remove("show"),text.length>60?7000:3400);}
 function checkSites(pos){
   if(doneShown||!begun||paused)return;
   for(const s of SITES){if(found.has(s.id))continue;
     const dx=pos.x-s.p.x,dz=pos.z-s.p.z;
     if(dx*dx+dz*dz<s.r*s.r){found.add(s.id);dots[SITES.indexOf(s)].classList.add('on');
-      if(bearingSite?.id===s.id)bearingSite=null;showCard(`${s.name} · ${found.size} of 6`);syncJourney();saveWalk();if(found.size===SITES.length&&!completionSeen)finish();break;}}
+      if(bearingSite?.id===s.id)bearingSite=null;showCard(`${s.name} · ${found.size} of 6. ${observations[SITES.indexOf(s)].split('. ')[0].replace(/\.$/,'')}.`);syncJourney();saveWalk();if(found.size===SITES.length&&!completionSeen)finish();break;}}
 }
 
 /* ---------- Audio ---------- */
@@ -224,7 +224,7 @@ pos.y=meshHeight(pos.x,pos.z);
 let heading=camYaw,stride=0,dist=0,started=performance.now();
 const vel=v(0,0,0);
 const WALK=5.0;
-let paused=false,begun=false,doneShown=false,camSnap=true,hideStart=false,travelerReady=true,hideStartAt=0;let playSeconds=0,completionSeen=false,masteredMove=false,masteredLook=false,bearingSite=null,saved=null,saveTime=0;const touchMode=matchMedia('(pointer:coarse)').matches;
+let paused=false,begun=false,doneShown=false,camSnap=true,hideStart=false,travelerReady=true,hideStartAt=0;let playSeconds=0,completionSeen=false,masteredMove=false,masteredLook=false,bearingSite=null,saved=null,saveTime=0;const touchMode=matchMedia('(pointer:coarse)').matches||matchMedia('(hover:none)').matches||(navigator.maxTouchPoints||0)>0;
 
 
 /* ---------- Overlay wiring ---------- */
@@ -251,7 +251,7 @@ function clearInput(){Object.keys(keys).forEach(k=>delete keys[k]);joyId=lookId=
 function syncJourney(){$('#journeyBtn').setAttribute('aria-label',`Your journey, ${found.size} of 6 places found`);dots.forEach((d,i)=>d.classList.toggle('on',found.has(SITES[i].id)));}
 function updateCoach(){if(!begun)return;const hint=$('#hint');hint.hidden=masteredMove&&masteredLook||paused||doneShown||!!bearingSite;hint.textContent=!masteredMove?(touchMode?'Left thumb: walk':'WASD or arrows: walk'):!masteredLook?(touchMode?'Right side: look':'Drag to look'):'';}
 const observations=['Dates hang in heavy clusters overhead and the light comes down in coins. Somewhere above you a dove keeps shifting its feet.','A ring of old stone, and water so still the palms stand upside down in it.','The salt lake goes pale at the edges, where the shore has dried to a crust that crunches. The wind smells of it.','Sun-baked columns, and the noise of the grove gone strangely far away.','From the crest the oasis is a green thumbprint, small, and a long way behind you.','The walls are the colour of the ground they came from, and soft where the rain has found them.'];
-function journal(){const j=$('#journal');j.replaceChildren();SITES.forEach((site,i)=>{const row=document.createElement('details');row.className='place';const title=document.createElement('summary');title.textContent=(found.has(site.id)?'✓ ':'○ ')+site.name;const detail=document.createElement('p');detail.textContent=found.has(site.id)?observations[i]:'Not yet.';const btn=document.createElement('button');btn.textContent=found.has(site.id)?'Show the way back':'Show me the way';btn.onclick=()=>{bearingSite=site;closeMenu();showCard(`Toward ${site.name}`);};row.append(title,detail);j.append(row);});const cancel=document.createElement('button');cancel.textContent=bearingSite?'Hide direction guide':'Back to the walk';cancel.onclick=()=>{bearingSite=null;$('#bearing').hidden=true;closeMenu();};j.append(cancel);$('#journal').hidden=false;$('#menuMain').hidden=true;$('#menuTitle').textContent='Six places';}
+function journal(){const j=$('#journal');j.replaceChildren();SITES.forEach((site,i)=>{const isF=found.has(site.id);const row=document.createElement(isF?'details':'div');row.className='place';const title=document.createElement(isF?'summary':'strong');if(!isF)title.style.cssText='display:block;font-size:15px;min-height:44px;line-height:1.5;padding:12px 0';title.textContent=(found.has(site.id)?'✓ ':'○ ')+site.name;const detail=document.createElement('p');detail.textContent=found.has(site.id)?observations[i]:'Not yet.';const btn=document.createElement('button');btn.textContent=found.has(site.id)?'Show the way back':'Show me the way';btn.onclick=()=>{bearingSite=site;closeMenu();showCard(`Toward ${site.name}`);};row.append(title,detail);j.append(row);});const cancel=document.createElement('button');cancel.textContent=bearingSite?'Hide direction guide':'Back to the walk';cancel.onclick=()=>{bearingSite=null;$('#bearing').hidden=true;closeMenu();};j.append(cancel);$('#journal').hidden=false;$('#menuMain').hidden=true;$('#menuTitle').textContent='Six places';}
 let menuReturn=pauseBtn,storageAvailable=true;
 function openMenu(showJournal=false){if(!begun||doneShown)return;menuReturn=document.activeElement;paused=true;clearInput();saveWalk();$('#menu').hidden=false;$('#menuMain').hidden=false;$('#journal').hidden=true;$('#confirmReset').hidden=true;$('#menuTitle').textContent='A moment in Siwa';$('#menuStatus').textContent=storageAvailable?`${found.size} of 6 places found · ${Math.round(dist)} metres walked`:'Saving is unavailable. Keep this tab open to keep your walk.';pauseBtn.setAttribute('aria-pressed','true');if(showJournal)journal();updateCoach();$('#resumeBtn').focus();}
 function closeMenu(){paused=false;$('#menu').hidden=true;pauseBtn.setAttribute('aria-pressed','false');clearInput();updateCoach();(menuReturn?.isConnected&&menuReturn!==document.body&&menuReturn.getClientRects().length?menuReturn:pauseBtn).focus();last=performance.now();}
