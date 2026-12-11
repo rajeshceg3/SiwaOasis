@@ -362,7 +362,7 @@ addEventListener("pointerup", (e) => {
 const clock = new THREE.Clock();
 let camX = 0, camY = 0;
 function tick() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const dt = Math.max(0, Math.min(clock.getDelta(), 0.05));
   const t = clock.elapsedTime;
 
   camX = reduceMotion ? 0 : lerp(camX, px * 1.1, 1 - Math.exp(-3.2 * dt));
