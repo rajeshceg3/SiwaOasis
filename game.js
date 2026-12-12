@@ -332,7 +332,7 @@ const camTarget=v(0,0,0),camPos=v(0,0,0),cameraRay=new T.Raycaster(),cameraDirec
 function animate(now){
   requestAnimationFrame(animate);
   if(document.hidden)return;
-  const rawDt=(now-last)/1000,dt=Math.min(rawDt,.12);last=now;
+  const rawDt=(now-last)/1000,dt=Math.max(0,Math.min(rawDt,.12));last=now;
   if(qs.get('capture')!=='1'&&rawDt>0&&rawDt<3){qualitySamples++;qualityTotal+=rawDt;if(now-qualityAt>6000&&qualitySamples>5){const fps=qualitySamples/qualityTotal;if(fps<24&&renderScale>.66){renderScale=Math.max(.65,renderScale*.78);renderer.setPixelRatio(renderScale);renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderScale);composer.setSize(innerWidth,innerHeight);fxaa.material.uniforms.resolution.value.set(1/(innerWidth*renderScale),1/(innerHeight*renderScale));bloom.enabled=false;if(fps<12){lightRender=true;renderer.shadowMap.enabled=false;W.lowDetail();W.pool.onBeforeRender=()=>{};}$('#qualityStatus').textContent='Lighter rendering is active for smoother walking.';}qualityAt=now;qualitySamples=qualityTotal=0;}}
   const moving=begun&&!paused&&!doneShown;
   if(moving)playSeconds+=Math.min(rawDt,1);if(moving&&!reduced)elapsed+=dt;else if(moving&&reduced)elapsed+=0;
